@@ -1,4 +1,7 @@
 // src/error.rs
+// TODO: AppError и ApiError - два одинаковых типа, зачем оба? оставить один.
+// и вообще посмотреть в сторону thiserror: enum + #[from] уберет почти весь map_err-шум
+// из хендлеров, останется голый `?` - одна из важных фич Rust))
 use axum::{
     Json,
     http::StatusCode,
@@ -29,6 +32,8 @@ impl AppError {
         Self::new(StatusCode::BAD_REQUEST, msg)
     }
     pub fn too_large() -> Self {
+        // TODO: зачем canonical_reason().unwrap(), если можно просто "payload too large"
+        // литералом, без unwrap. unwrap() - это прям уже на крайняк используется
         Self::new(
             StatusCode::PAYLOAD_TOO_LARGE,
             StatusCode::PAYLOAD_TOO_LARGE.canonical_reason().unwrap(),
@@ -56,6 +61,7 @@ impl IntoResponse for AppError {
 // Удобные типы
 pub type Result<T> = std::result::Result<T, AppError>;
 
+// TODO: impl раньше самой структуры - читается странно, обычно struct -> impl -> impl Trait
 impl ApiError {
     pub(crate) fn new(status: StatusCode, message: &'static str) -> Self {
         Self { status, message }

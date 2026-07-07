@@ -19,6 +19,7 @@ pub async fn internal_token(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
 
+    // TODO: сравнение секрета не constant-time, по-хорошему тут subtle::ConstantTimeEq.
     if provided != state.internal_secret.as_str() {
         warn!(
             action = "internal_auth_failed",
@@ -31,6 +32,7 @@ pub async fn internal_token(
         ));
     }
 
+    // TODO: clone лишний - q наша и дальше не используется, можно просто q.sub.unwrap_or_else(...)
     let sub = q.sub.clone().unwrap_or_else(|| "internal".to_string());
 
     info!(

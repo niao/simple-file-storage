@@ -1,4 +1,6 @@
 // src/main.rs
+// TODO: вынести модули в lib.rs, main оставить тонким - тогда в tests/ можно будет
+// писать интеграционные тесты
 pub mod app;
 pub mod auth;
 pub mod config;
@@ -17,6 +19,7 @@ async fn main() -> anyhow::Result<()> {
         .with_target(false)
         .with_thread_ids(true)
         .with_thread_names(true)
+        // TODO: формат бы выбирать по env, а не переключать комментированием
         // .json()
         .pretty()
         .init();
@@ -34,6 +37,7 @@ async fn main() -> anyhow::Result<()> {
 
     let app = app::create_app(state);
 
+    // TODO: PORT уже прочитан в state.rs, тут дубль (см. TODO про Config в config.rs)
     let port = std::env::var("PORT")
         .ok()
         .and_then(|s| s.parse().ok())
@@ -42,6 +46,8 @@ async fn main() -> anyhow::Result<()> {
     let listener = tokio::net::TcpListener::bind(&bind_addr).await?;
     tracing::info!("Listening on {}", bind_addr);
 
+    // TODO: нет graceful shutdown - на SIGTERM (каждый деплой) активные загрузки рвутся
+    // на полуслове
     axum::serve(listener, app).await?;
     Ok(())
 }

@@ -9,10 +9,13 @@ use crate::state::AppState;
 pub struct Claims {
     pub sub: String,
     pub scope: String,
+    // TODO: usize для unix-времени - странный выбор, лучше i64 (unix_timestamp() его и
+    // возвращает, заодно уйдут касты ниже)
     pub iat: usize,
     pub exp: usize,
 }
 
+// TODO: use наверх к остальным
 use tracing::{info, warn};
 
 pub fn create_upload_token(state: &AppState, sub: Option<String>) -> Result<String, AppError> {
@@ -41,6 +44,8 @@ pub fn create_upload_token(state: &AppState, sub: Option<String>) -> Result<Stri
         "Creating upload JWT"
     );
 
+    // TODO: EncodingKey/DecodingKey пересоздаются на каждый запрос - создать один раз
+    // при старте и положить в AppState
     let token = encode(
         &Header::new(Algorithm::HS256),
         &claims,
@@ -79,6 +84,7 @@ pub fn verify_token(
     );
 
     let mut validation = Validation::new(Algorithm::HS256);
+    // TODO: validate_exp и так true по умолчанию, строка не нужна (и mut вместе с ней)
     validation.validate_exp = true;
 
     let data = decode::<Claims>(

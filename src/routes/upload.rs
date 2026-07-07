@@ -8,6 +8,9 @@ use axum::{
 };
 use tracing::{debug, info, warn};
 
+// TODO: проверка токена руками внутри хендлера - в следующем эндпоинте ее легко забыть.
+// axum-way: экстрактор (FromRequestParts для Claims), тогда без валидного токена хендлер
+// просто не вызовется. или middleware::from_fn_with_state на группу роутов
 pub async fn upload(
     State(state): State<AppState>,
     headers: axum::http::HeaderMap,
@@ -69,6 +72,8 @@ pub async fn upload(
     Err(crate::error::AppError::bad_request("file field not found"))
 }
 
+// TODO: в axum-extra есть готовый TypedHeader<Authorization<Bearer>>, руками парсить
+// не обязательно
 fn get_bearer_token(headers: &axum::http::HeaderMap) -> Result<&str> {
     let auth = headers
         .get("authorization")

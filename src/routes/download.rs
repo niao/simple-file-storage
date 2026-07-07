@@ -24,6 +24,9 @@ pub async fn download(
     let path = state.upload_dir.join(&safe);
     tracing::debug!(path = %path.display(), "Resolved file path");
 
+    // TODO: exists() + open() - классический check-then-act, ротация может удалить файл
+    // между ними. проще без exists(): открыть и по ErrorKind::NotFound отдавать 404.
+    // заодно сейчас любая ошибка open превращается в 404, даже права доступа - прячем 500-е
     if !path.exists() {
         tracing::warn!(path = %path.display(), "File not found");
         return Err(ApiError::new(StatusCode::NOT_FOUND, "not found"));
@@ -42,6 +45,10 @@ pub async fn download(
     let mut resp = Response::new(body);
     *resp.status_mut() = StatusCode::OK;
 
+    // TODO: content-type не выставляется совсем (и content-length тоже) - клиент получит
+    // дефолтный octet-stream и не будет видеть прогресс. длину можно взять из metadata()
+    // TODO: parse().unwrap() не падает только потому, что sanitize_filename режет кавычки
+    // и не-ascii. связь неочевидная - лучше HeaderValue::from_str и отдать 500
     resp.headers_mut().insert(
         header::CONTENT_DISPOSITION,
         format!("attachment; filename=\"{}\"", safe)
