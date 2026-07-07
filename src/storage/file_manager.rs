@@ -23,6 +23,10 @@ pub async fn save_file(
     let path = state.upload_dir.join(&safe_name);
     info!("Saving to: {:?}", path);
 
+    // TODO: пишем сразу в финальный путь - оборванная загрузка оставит битый недокачанный
+    // файл, и его можно будет скачать. обычно пишут во временный и потом fs::rename,
+    // он атомарный в пределах одной фс
+    // TODO: File::create молча перезапишет существующий файл с тем же именем - это осознанно?
     let mut file = fs::File::create(&path).await.map_err(|e| {
         error!("Failed to create file: {}", e);
         AppError::internal("cannot create file")
@@ -45,11 +49,16 @@ pub async fn save_file(
     }
     debug!("Saved {} bytes", total_bytes);
 
+    // TODO: перед возвратом стоит явно file.flush().await - drop в async сброс буферов
+    // не гарантирует
     Ok(safe_name)
 }
 
 pub async fn apply_limit_and_track(state: &AppState, filename: &str) -> Result<(), AppError> {
     let now = OffsetDateTime::now_utc().unix_timestamp();
+    // TODO: лок держится через await пока remove_file ходит на диск - с tokio::Mutex это
+    // можно, но io под локом притормозит параллельные аплоады. можно собрать имена
+    // под локом, а удалять уже после
     let mut q = state.files.lock().await;
 
     if let Some(pos) = q.iter().position(|m| m.name == filename) {
@@ -70,6 +79,9 @@ pub async fn apply_limit_and_track(state: &AppState, filename: &str) -> Result<(
     Ok(())
 }
 
+// TODO: искать подстроки в тексте ошибки - хрупко, сломается от смены формулировки.
+// e.status() уже возвращает StatusCode, сравнить с PAYLOAD_TOO_LARGE и все.
+// плюс canonical_reason().unwrap() может паникнуть на нестандартном коде
 fn is_size_error(e: &axum::extract::multipart::MultipartError) -> bool {
     let text = e.status().canonical_reason().unwrap().to_lowercase();
     text.contains("length limit")
