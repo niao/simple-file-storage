@@ -49,7 +49,22 @@ pub async fn download(
             .unwrap(),
     );
 
+    resp.headers_mut().insert(
+        header::CONTENT_TYPE,
+        axum::http::HeaderValue::from_static(content_type_for_filename(&safe)),
+    );
+
     Ok(resp)
+}
+
+fn content_type_for_filename(filename: &str) -> &'static str {
+    match filename.rsplit_once('.') {
+        Some((_, extension)) if extension.eq_ignore_ascii_case("apk") => {
+            "application/vnd.android.package-archive"
+        }
+        Some((_, extension)) if extension.eq_ignore_ascii_case("plist") => "text/xml",
+        _ => "application/octet-stream",
+    }
 }
 
 // pub async fn download(
